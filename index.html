@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI电子宠物小站</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐱</text></svg>">
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect } = React;
+
+const storage = {
+  get: k => { try { const v = localStorage.getItem(k); return v ? { value: v } : null; } catch(e) { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); return true; } catch(e) { return false; } },
+  delete: k => { try { localStorage.removeItem(k); return true; } catch(e) { return false; } }
+};
+
+const Icon = ({ name, size = 20, className = "" }) => {
+  const paths = {
+    heart: <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>,
+    utensils: <><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7"/></>,
+    sparkles: <><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3Z"/></>,
+    message: <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>,
+    clock: <><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></>,
+    play: <polygon points="5 3 19 12 5 21 5 3"/>,
+    pause: <><rect width="4" height="16" x="6" y="4"/><rect width="4" height="16" x="14" y="4"/></>,
+    reset: <><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></>,
+    logout: <><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></>,
+    shop: <><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" x2="21" y1="6" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></>,
+    game: <><line x1="6" x2="10" y1="12" y2="12"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="15" x2="15.01" y1="13" y2="13"/><line x1="18" x2="18.01" y1="11" y2="11"/><rect width="20" height="12" x="2" y="6" rx="2"/></>,
+    gift: <><polyline points="20 12 20 22 4 22 4 12"/><rect width="20" height="5" x="2" y="7"/><line x1="12" x2="12" y1="22" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></>,
+    moon: <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>,
+    sun: <><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></>
+  };
+  return <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>{paths[name]}</svg>;
+};
+
+function App() {
+  const [page, setPage] = useState('auth');
+  const [authMode, setAuthMode] = useState('login');
+  const [currentUser, setCurrentUser] = useState(null);
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [authError, setAuthError] = useState('');
+  const [selectedPet, setSelectedPet] = useState(null);
+  const [petName, setPetName] = useState('');
+  const [petStats, setPetStats] = useState({ hunger: 80, happiness: 80, health: 100 });
+  const [petResponse, setPetResponse] = useState('');
+  const [coins, setCoins] = useState(100);
+  const [pomodoroTime, setPomodoroTime] = useState(25 * 60);
+  const [pomodoroRunning, setPomodoroRunning] = useState(false);
+  const [pomodoroCompleted, setPomodoroCompleted] = useState(0);
+  const [foodRewards, setFoodRewards] = useState(0);
+  const [ownedItems, setOwnedItems] = useState([]);
+  const [equipped, setEquipped] = useState({ hat: null, acc: null });
+  const [modal, setModal] = useState(null);
+  const [gameScore, setGameScore] = useState(0);
+  const [gameActive, setGameActive] = useState(false);
+  const [targetPos, setTargetPos] = useState({ x: 50, y: 50 });
+  const [signInStreak, setSignInStreak] = useState(0);
+  const [lastSignIn, setLastSignIn] = useState('');
+  const [chatMsg, setChatMsg] = useState('');
+  const [chatHistory, setChatHistory] = useState([]);
+
+  const isNight = new Date().getHours() >= 19 || new Date().getHours() < 6;
+  const pets = [
+    { id: 'cat', name: '小猫咪', emoji: '🐱' },
+    { id: 'dog', name: '小狗狗', emoji: '🐶' },
+    { id: 'rabbit', name: '小兔兔', emoji: '🐰' },
+    { id: 'bear', name: '小熊熊', emoji: '🐻' },
+  ];
+  const shop = [
+    { id: 'h1', name: '皇冠', emoji: '👑', type: 'hat', price: 80 },
+    { id: 'h2', name: '派对帽', emoji: '🎩', type: 'hat', price: 50 },
+    { id: 'h3', name: '花环', emoji: '💐', type: 'hat', price: 60 },
+    { id: 'a1', name: '墨镜', emoji: '🕶️', type: 'acc', price: 60 },
+    { id: 'a2', name: '蝴蝶结', emoji: '🎀', type: 'acc', price: 40 },
+    { id: 'a3', name: '围巾', emoji: '🧣', type: 'acc', price: 55 },
+  ];
+
+  useEffect(() => {
+    const s = storage.get('session');
+    if (s?.value) {
+      const d = JSON.parse(s.value);
+      loadUser(d.user);
+    }
+  }, []);
+
+  const loadUser = (u) => {
+    const d = storage.get('data_' + u);
+    if (d?.value) {
+      const p = JSON.parse(d.value);
+      setCurrentUser(u); setSelectedPet(p.pet); setPetName(p.name || '');
+      setPetStats(p.stats || { hunger: 80, happiness: 80, health: 100 });
+      setCoins(p.coins || 100); setPomodoroCompleted(p.pomo || 0);
+      setFoodRewards(p.food || 0); setOwnedItems(p.owned || []);
+      setEquipped(p.equipped || { hat: null, acc: null });
+      setSignInStreak(p.streak || 0); setLastSignIn(p.lastSign || '');
+      setChatHistory(p.chat || []);
+      setPage(p.pet ? 'game' : 'select');
+      const today = new Date().toDateString();
+      if (p.lastSign !== today) setTimeout(() => setModal('signin'), 500);
+    } else {
+      setCurrentUser(u); setPage('select');
+    }
+  };
+
+  const save = () => {
+    if (!currentUser) return;
+    const d = { pet: selectedPet, name: petName, stats: petStats, coins, pomo: pomodoroCompleted, food: foodRewards, owned: ownedItems, equipped, streak: signInStreak, lastSign: lastSignIn, chat: chatHistory.slice(-50) };
+    storage.set('data_' + currentUser, JSON.stringify(d));
+  };
+
+  useEffect(() => { if (currentUser) { const t = setTimeout(save, 500); return () => clearTimeout(t); } }, [petStats, coins, pomodoroCompleted, foodRewards, ownedItems, equipped, signInStreak, lastSignIn, chatHistory, selectedPet, petName]);
+
+  const register = () => {
+    if (username.length < 2) { setAuthError('用户名至少2字符'); return; }
+    if (password.length < 4) { setAuthError('密码至少4位'); return; }
+    const e = storage.get('user_' + username);
+    if (e?.value) { setAuthError('用户已存在'); return; }
+    storage.set('user_' + username, JSON.stringify({ pw: password }));
+    storage.set('session', JSON.stringify({ user: username }));
+    setCurrentUser(username); setPage('select'); setUsername(''); setPassword(''); setAuthError('');
+  };
+
+  const login = () => {
+    if (!username || !password) { setAuthError('请填写完整'); return; }
+    const u = storage.get('user_' + username);
+    if (!u?.value) { setAuthError('用户不存在'); return; }
+    if (JSON.parse(u.value).pw !== password) { setAuthError('密码错误'); return; }
+    storage.set('session', JSON.stringify({ user: username }));
+    loadUser(username); setUsername(''); setPassword(''); setAuthError('');
+  };
+
+  const logout = () => {
+    save(); storage.delete('session');
+    setCurrentUser(null); setPage('auth'); setSelectedPet(null); setPetName('');
+    setPetStats({ hunger: 80, happiness: 80, health: 100 }); setCoins(100);
+    setPomodoroCompleted(0); setFoodRewards(0); setOwnedItems([]);
+    setEquipped({ hat: null, acc: null }); setChatHistory([]);
+  };
+
+  useEffect(() => {
+    if (page !== 'game') return;
+    const i = setInterval(() => setPetStats(p => ({ hunger: Math.max(0, p.hunger - 0.8), happiness: Math.max(0, p.happiness - 0.4), health: Math.max(0, p.health - 0.2) })), 5000);
+    return () => clearInterval(i);
+  }, [page]);
+
+  useEffect(() => {
+    if (!pomodoroRunning) return;
+    const t = setInterval(() => {
+      setPomodoroTime(p => {
+        if (p <= 1) {
+          setPomodoroRunning(false);
+          setPomodoroCompleted(c => c + 1);
+          setFoodRewards(f => f + 1);
+          setCoins(c => c + 30);
+          showMsg('番茄钟完成! +30金币 🎉');
+          return 25 * 60;
+        }
+        return p - 1;
+      });
+    }, 1000);
+    return () => clearInterval(t);
+  }, [pomodoroRunning]);
+
+  useEffect(() => {
+    if (!gameActive) return;
+    const t = setTimeout(() => {
+      setGameActive(false);
+      const earned = gameScore * 2;
+      setCoins(c => c + earned);
+      showMsg('游戏结束! +' + earned + '金币 🎮');
+    }, 10000);
+    return () => clearTimeout(t);
+  }, [gameActive, gameScore]);
+
+  const showMsg = (m) => { setPetResponse(m); setTimeout(() => setPetResponse(''), 3000); };
+  const feed = () => { setPetStats(p => ({ ...p, hunger: Math.min(100, p.hunger + 20), happiness: Math.min(100, p.happiness + 5) })); showMsg('好吃! 😋'); };
+  const feedReward = () => { if (foodRewards < 1) return; setFoodRewards(f => f - 1); setPetStats(p => ({ ...p, hunger: Math.min(100, p.hunger + 35), happiness: Math.min(100, p.happiness + 15) })); showMsg('奖励美食太棒了! 🌟'); };
+  const playPet = () => { setPetStats(p => ({ ...p, happiness: Math.min(100, p.happiness + 20), health: Math.min(100, p.health + 5) })); showMsg('好开心! 🎉'); };
+  const rest = () => { setPetStats(p => ({ ...p, health: Math.min(100, p.health + 20), happiness: Math.min(100, p.happiness + 5) })); showMsg('休息好了! 😴'); };
+
+  const signIn = () => {
+    const today = new Date().toDateString();
+    const yest = new Date(Date.now() - 86400000).toDateString();
+    const streak = lastSignIn === yest ? signInStreak + 1 : 1;
+    const reward = Math.min(10 + streak * 5, 50);
+    setSignInStreak(streak); setLastSignIn(today); setCoins(c => c + reward);
+    setModal(null); showMsg('签到成功! 连续' + streak + '天 +' + reward + '金币 🎁');
+  };
+
+  const buyItem = (item) => {
+    if (coins < item.price || ownedItems.includes(item.id)) return;
+    setCoins(c => c - item.price);
+    setOwnedItems(o => [...o, item.id]);
+    showMsg('购买' + item.name + '成功! 🛍️');
+  };
+
+  const equipItem = (item) => {
+    if (!ownedItems.includes(item.id)) return;
+    setEquipped(e => ({ ...e, [item.type]: e[item.type] === item.id ? null : item.id }));
+  };
+
+  const hitTarget = () => {
+    if (!gameActive) return;
+    setGameScore(s => s + 1);
+    setTargetPos({ x: Math.random() * 70 + 15, y: Math.random() * 60 + 20 });
+  };
+
+  const sendChat = () => {
+    if (!chatMsg.trim()) return;
+    setChatHistory(h => [...h, { t: 'u', m: chatMsg }]);
+    const msg = chatMsg.toLowerCase();
+    setTimeout(() => {
+      let r = '嗯嗯~ 😊';
+      if (msg.includes('你好') || msg.includes('hi')) r = '你好呀! 😊';
+      else if (msg.includes('爱') || msg.includes('喜欢')) r = '我也爱你! ❤️';
+      else if (msg.includes('金币')) r = '你有' + coins + '金币哦! 💰';
+      else if (msg.includes('饿')) r = petStats.hunger < 30 ? '我好饿! 🥺' : '我不饿~ 😋';
+      else if (msg.includes('玩')) r = '试试小游戏吧! 🎮';
+      setChatHistory(h => [...h, { t: 'p', m: r }]);
+    }, 500);
+    setChatMsg('');
+  };
+
+  const mood = (petStats.hunger + petStats.happiness + petStats.health) / 3 > 60 ? '😊' : '😢';
+  const getEmoji = (type) => shop.find(i => i.id === equipped[type])?.emoji;
+  const bg = isNight ? 'from-indigo-900 via-purple-900 to-blue-900' : 'from-pink-50 via-blue-50 to-purple-50';
+  const fmt = (s) => Math.floor(s/60).toString().padStart(2,'0') + ':' + (s%60).toString().padStart(2,'0');
+
+  if (page === 'auth') return (
+    <div className={`min-h-screen bg-gradient-to-br ${bg} flex items-center justify-center p-4`}>
+      <div className="bg-white/90 rounded-3xl shadow-2xl p-8 max-w-md w-full">
+        <div className="text-center mb-2">{isNight ? <Icon name="moon" className="inline text-yellow-300" /> : <Icon name="sun" className="inline text-yellow-500" />}</div>
+        <h1 className="text-3xl font-bold text-center mb-2 bg-gradient-to-r from-pink-400 to-purple-400 bg-clip-text text-transparent">AI电子宠物小站</h1>
+        <p className="text-center text-gray-500 mb-6">登录后数据自动保存 ✨</p>
+        <div className="flex mb-6 bg-gray-100 rounded-xl p-1">
+          <button onClick={() => { setAuthMode('login'); setAuthError(''); }} className={`flex-1 py-2 rounded-lg ${authMode === 'login' ? 'bg-white shadow' : ''}`}>登录</button>
+          <button onClick={() => { setAuthMode('register'); setAuthError(''); }} className={`flex-1 py-2 rounded-lg ${authMode === 'register' ? 'bg-white shadow' : ''}`}>注册</button>
+        </div>
+        <input value={username} onChange={e => setUsername(e.target.value)} placeholder="用户名 (2-20字符)" className="w-full px-4 py-3 rounded-xl border-2 border-gray-200 mb-3 focus:border-purple-300 outline-none" maxLength={20} />
+        <input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="密码 (4-20位)" className="w-full px-4 py-3 rounded-xl border-2 border-gray-200 mb-3 focus:border-purple-300 outline-none" maxLength={20} onKeyDown={e => e.key === 'Enter' && (authMode === 'login' ? login() : register())} />
+        {authError && <p className="text-red-500 text-sm text-center mb-3 bg-red-50 py-2 rounded-lg">{authError}</p>}
+        <button onClick={authMode === 'login' ? login : register} className="w-full py-3 rounded-xl bg-gradient-to-r from-pink-400 to-purple-400 text-white font-bold hover:shadow-lg transition">{authMode === 'login' ? '登录' : '注册'}</button>
+      </div>
+    </div>
+  );
+
+  if (page === 'select') return (
+    <div className={`min-h-screen bg-gradient-to-br ${bg} flex items-center justify-center p-4`}>
+      <div className="bg-white/90 rounded-3xl shadow-2xl p-8 max-w-lg w-full">
+        <div className="flex justify-between mb-6">
+          <h1 className="text-2xl font-bold bg-gradient-to-r from-pink-400 to-purple-400 bg-clip-text text-transparent">选择宠物</h1>
+          <button onClick={logout} className="text-gray-500 flex items-center gap-1 hover:text-gray-700"><Icon name="logout" size={18} />登出</button>
+        </div>
+        <p className="text-gray-500 mb-4 text-center">欢迎 {currentUser} ✨</p>
+        {!selectedPet ? (
+          <div className="grid grid-cols-2 gap-4">
+            {pets.map(p => <button key={p.id} onClick={() => setSelectedPet(p)} className="p-6 rounded-2xl border-2 border-gray-200 hover:border-purple-300 hover:shadow-lg bg-white transition"><div className="text-5xl mb-2">{p.emoji}</div><div className="font-semibold text-gray-700">{p.name}</div></button>)}
+          </div>
+        ) : (
+          <div className="text-center">
+            <div className="text-7xl mb-4">{selectedPet.emoji}</div>
+            <input value={petName} onChange={e => setPetName(e.target.value)} placeholder="起个名字..." className="px-4 py-3 rounded-xl border-2 border-gray-200 w-full max-w-xs mb-4 focus:border-purple-300 outline-none" maxLength={10} />
+            <div className="flex gap-3 justify-center">
+              <button onClick={() => setSelectedPet(null)} className="px-6 py-2 rounded-xl bg-gray-200 hover:bg-gray-300 transition">返回</button>
+              <button onClick={() => { if (petName.trim()) { setPage('game'); setChatHistory([{ t: 'p', m: '你好!我是' + petName + '~ 🎉' }]); } }} className="px-6 py-2 rounded-xl bg-gradient-to-r from-pink-400 to-purple-400 text-white hover:shadow-lg transition">开始!</button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+
+  return (
+    <div className={`min-h-screen bg-gradient-to-br ${bg} p-3`}>
+      {modal === 'signin' && <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"><div className="bg-white rounded-2xl p-6 text-center max-w-sm"><Icon name="gift" size={40} className="mx-auto text-pink-500 mb-2" /><h3 className="text-xl font-bold mb-2">每日签到</h3><p className="text-gray-600 mb-4">连续第{signInStreak + 1}天<br/>可得{Math.min(15 + signInStreak * 5, 50)}金币</p><button onClick={signIn} className="px-6 py-2 rounded-xl bg-gradient-to-r from-pink-400 to-purple-400 text-white hover:shadow-lg">签到 🎁</button></div></div>}
+      
+      {modal === 'shop' && <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"><div className="bg-white rounded-2xl p-5 max-w-md w-full"><div className="flex justify-between mb-4"><h3 className="text-xl font-bold">🛍️ 商店</h3><button onClick={() => setModal(null)} className="text-gray-400 hover:text-gray-600 text-xl">×</button></div><p className="text-sm text-gray-500 mb-3">你的金币: 💰{coins}</p><div className="grid grid-cols-3 gap-3">{shop.map(i => <div key={i.id} className={`p-3 rounded-xl text-center border-2 ${ownedItems.includes(i.id) ? 'border-green-300 bg-green-50' : 'border-gray-200'}`}><div className="text-3xl mb-1">{i.emoji}</div><div className="text-sm font-medium">{i.name}</div>{!ownedItems.includes(i.id) ? <button onClick={() => buyItem(i)} disabled={coins < i.price} className="mt-2 px-3 py-1 text-xs rounded-lg bg-yellow-400 text-white disabled:opacity-50 disabled:cursor-not-allowed hover:bg-yellow-500 transition">{i.price}币</button> : <button onClick={() => equipItem(i)} className={`mt-2 px-3 py-1 text-xs rounded-lg transition ${equipped[i.type] === i.id ? 'bg-pink-400 text-white' : 'bg-gray-200 hover:bg-gray-300'}`}>{equipped[i.type] === i.id ? '卸下' : '装备'}</button>}</div>)}</div></div></div>}
+      
+      {modal === 'game' && <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"><div className="bg-white rounded-2xl p-5 w-80"><div className="flex justify-between mb-3"><h3 className="font-bold text-lg">🎮 点点乐</h3><button onClick={() => { setModal(null); setGameActive(false); }} className="text-gray-400 hover:text-gray-600 text-xl">×</button></div>{!gameActive ? <div className="text-center py-4"><p className="mb-4 text-gray-600">10秒内点击🎯<br/>每点1次=2金币</p><button onClick={() => { setGameScore(0); setGameActive(true); setTargetPos({ x: 50, y: 50 }); }} className="px-6 py-2 rounded-xl bg-green-400 text-white hover:bg-green-500 transition">开始游戏!</button></div> : <div className="relative h-48 bg-gradient-to-br from-blue-100 to-purple-100 rounded-xl overflow-hidden"><div className="absolute text-3xl cursor-pointer select-none hover:scale-125 transition" style={{ left: targetPos.x + '%', top: targetPos.y + '%', transform: 'translate(-50%,-50%)' }} onClick={hitTarget}>🎯</div><div className="absolute top-2 right-2 bg-white/90 px-3 py-1 rounded-full text-sm font-bold">⭐ {gameScore}</div><div className="absolute bottom-2 left-2 bg-white/90 px-3 py-1 rounded-full text-xs">10秒倒计时中...</div></div>}</div></div>}
+      
+      {modal === 'chat' && <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"><div className="bg-white rounded-2xl p-4 w-full max-w-md"><div className="flex justify-between mb-3"><h3 className="font-bold text-lg">💬 和{petName}聊天</h3><button onClick={() => setModal(null)} className="text-gray-400 hover:text-gray-600 text-xl">×</button></div><div className="h-56 overflow-auto mb-3 space-y-2 bg-gray-50 rounded-xl p-3">{chatHistory.map((c, i) => <div key={i} className={`flex ${c.t === 'u' ? 'justify-end' : ''}`}><div className={`px-3 py-2 rounded-2xl max-w-xs ${c.t === 'u' ? 'bg-gradient-to-r from-purple-400 to-pink-400 text-white' : 'bg-white shadow'}`}>{c.m}</div></div>)}</div><div className="flex gap-2"><input value={chatMsg} onChange={e => setChatMsg(e.target.value)} onKeyDown={e => e.key === 'Enter' && sendChat()} className="flex-1 px-4 py-2 rounded-xl border-2 border-gray-200 focus:border-purple-300 outline-none" placeholder="说点什么..." /><button onClick={sendChat} className="px-4 py-2 rounded-xl bg-gradient-to-r from-purple-400 to-pink-400 text-white hover:shadow-lg transition">发送</button></div></div></div>}
+      
+      {modal === 'pomo' && <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"><div className="bg-white rounded-2xl p-6 text-center max-w-sm"><h3 className="text-xl font-bold mb-4">🍅 番茄钟</h3><div className="text-6xl font-bold text-green-500 mb-4">{fmt(pomodoroTime)}</div><div className="flex gap-3 justify-center mb-4">{!pomodoroRunning ? <button onClick={() => setPomodoroRunning(true)} className="px-5 py-2 rounded-xl bg-green-400 text-white hover:bg-green-500 transition flex items-center gap-2"><Icon name="play" size={18} />开始</button> : <button onClick={() => setPomodoroRunning(false)} className="px-5 py-2 rounded-xl bg-orange-400 text-white hover:bg-orange-500 transition flex items-center gap-2"><Icon name="pause" size={18} />暂停</button>}<button onClick={() => { setPomodoroRunning(false); setPomodoroTime(25*60); }} className="px-5 py-2 rounded-xl bg-gray-200 hover:bg-gray-300 transition flex items-center gap-2"><Icon name="reset" size={18} />重置</button></div><p className="text-sm text-gray-500 mb-4">完成奖励: +30金币 +1食物</p><button onClick={() => setModal(null)} className="text-gray-400 hover:text-gray-600">关闭</button></div></div>}
+
+      <div className="max-w-lg mx-auto">
+        <div className="flex justify-between items-center mb-3">
+          <h1 className={`text-xl font-bold ${isNight ? 'text-white' : 'text-purple-600'}`}>{petName}的小窝 {isNight ? '🌙' : '☀️'}</h1>
+          <div className="flex items-center gap-2">
+            <span className="bg-white/90 px-3 py-1 rounded-full text-sm font-bold text-yellow-600 shadow">💰 {coins}</span>
+            <button onClick={logout} className="p-2 bg-white/90 rounded-full shadow hover:bg-white transition"><Icon name="logout" size={16} className="text-gray-600" /></button>
+          </div>
+        </div>
+
+        <div className="bg-white/90 rounded-2xl p-3 mb-3 shadow">
+          <div className="grid grid-cols-3 gap-3 text-sm">
+            <div><div className="flex items-center gap-1 mb-1 text-gray-600"><Icon name="utensils" size={14} className="text-orange-400" />饱食</div><div className="h-2 bg-gray-200 rounded-full overflow-hidden"><div className="h-full bg-orange-400 rounded-full transition-all" style={{ width: petStats.hunger + '%' }} /></div></div>
+            <div><div className="flex items-center gap-1 mb-1 text-gray-600"><Icon name="sparkles" size={14} className="text-pink-400" />快乐</div><div className="h-2 bg-gray-200 rounded-full overflow-hidden"><div className="h-full bg-pink-400 rounded-full transition-all" style={{ width: petStats.happiness + '%' }} /></div></div>
+            <div><div className="flex items-center gap-1 mb-1 text-gray-600"><Icon name="heart" size={14} className="text-red-400" />健康</div><div className="h-2 bg-gray-200 rounded-full overflow-hidden"><div className="h-full bg-red-400 rounded-full transition-all" style={{ width: petStats.health + '%' }} /></div></div>
+          </div>
+        </div>
+
+        <div className="bg-white/90 rounded-2xl p-6 mb-3 shadow relative text-center" style={{ minHeight: 200 }}>
+          {petResponse && <div className="absolute top-3 left-1/2 -translate-x-1/2 bg-yellow-100 px-4 py-2 rounded-full text-sm shadow-lg animate-bounce">{petResponse}</div>}
+          <div className="relative inline-block">
+            {getEmoji('hat') && <span className="absolute -top-8 left-1/2 -translate-x-1/2 text-4xl">{getEmoji('hat')}</span>}
+            <span className="text-8xl inline-block hover:scale-110 transition cursor-pointer">{selectedPet?.emoji}</span>
+            {getEmoji('acc') && <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 text-3xl">{getEmoji('acc')}</span>}
+          </div>
+          <div className="mt-4 text-lg font-bold text-gray-700">{petName} {mood}</div>
+          <div className="text-sm text-gray-500 mt-1">🍅 完成{pomodoroCompleted}个番茄钟 | 🍖 食物{foodRewards}</div>
+        </div>
+
+        <div className="grid grid-cols-4 gap-2 mb-3">
+          <button onClick={feed} className="bg-white/90 p-3 rounded-xl shadow hover:shadow-lg hover:scale-105 transition flex flex-col items-center"><Icon name="utensils" size={22} className="text-orange-400" /><span className="text-xs mt-1 text-gray-700">喂食</span></button>
+          <button onClick={feedReward} disabled={foodRewards < 1} className="bg-white/90 p-3 rounded-xl shadow hover:shadow-lg hover:scale-105 transition flex flex-col items-center disabled:opacity-50 disabled:cursor-not-allowed"><span className="text-2xl">🍖</span><span className="text-xs text-gray-700">{foodRewards}个</span></button>
+          <button onClick={playPet} className="bg-white/90 p-3 rounded-xl shadow hover:shadow-lg hover:scale-105 transition flex flex-col items-center"><Icon name="sparkles" size={22} className="text-pink-400" /><span className="text-xs mt-1 text-gray-700">玩耍</span></button>
+          <button onClick={rest} className="bg-white/90 p-3 rounded-xl shadow hover:shadow-lg hover:scale-105 transition flex flex-col items-center"><Icon name="heart" size={22} className="text-blue-400" /><span className="text-xs mt-1 text-gray-700">休息</span></button>
+        </div>
+
+        <div className="grid grid-cols-4 gap-2">
+          <button onClick={() => setModal('pomo')} className="bg-green-100 p-3 rounded-xl shadow hover:shadow-lg hover:scale-105 transition flex flex-col items-center"><Icon name="clock" size={22} className="text-green-500" /><span className="text-xs mt-1 text-gray-700">番茄钟</span></button>
+          <button onClick={() => setModal('shop')} className="bg-yellow-100 p-3 rounded-xl shadow hover:shadow-lg hover:scale-105 transition flex flex-col items-center"><Icon name="shop" size={22} className="text-yellow-600" /><span className="text-xs mt-1 text-gray-700">商店</span></button>
+          <button onClick={() => setModal('game')} className="bg-purple-100 p-3 rounded-xl shadow hover:shadow-lg hover:scale-105 transition flex flex-col items-center"><Icon name="game" size={22} className="text-purple-500" /><span className="text-xs mt-1 text-gray-700">小游戏</span></button>
+          <button onClick={() => setModal('chat')} className="bg-pink-100 p-3 rounded-xl shadow hover:shadow-lg hover:scale-105 transition flex flex-col items-center"><Icon name="message" size={22} className="text-pink-500" /><span className="text-xs mt-1 text-gray-700">聊天</span></button>
+        </div>
+        
+        <p className="text-center text-xs text-gray-400 mt-4">{isNight ? '夜深了，早点休息哦 🌙' : '美好的一天，加油！ ☀️'}</p>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.render(<App />, document.getElementById('root'));
+</script>
+</body>
+</html>
